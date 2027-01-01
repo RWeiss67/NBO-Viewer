@@ -114,7 +114,6 @@ go test ./engine    # tests, on fabricated files
 
 `engine/` reads the files and computes; `web/` is the interface (TypeScript, Preact, WebGL 2); `tools/icons.mjs` draws the icons;
 `cmd/nboviewer/` is the window and the local server that joins them; `cmd/nbocheck/` checks a folder of calculations.
-Nothing leaves the computer: the server only answers its own window.
 
 ## Citation
 

@@ -24,10 +24,6 @@ cd nbo-viewer-5.3.2
 The window is that of an installed Chrome, Chromium, Edge or Brave. Without one of them, NBO Viewer opens in the default browser.
 `zenity` gives the usual dialogs to choose a file; without it, drop the files on the window.
 
-## Your data
-
-Nothing leaves the computer: calculations are read where they are, and are never changed.
-
 ---
 
 [Contents](README.md) · [Quickstart](quickstart.md) →
