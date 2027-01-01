@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If NBO Viewer is used in your work, please cite the program and its version."
+title: NBO Viewer
+type: software
+version: 5.3.2
+date-released: 2027-01-02
+license: MIT
+repository-code: "https://github.com/RWeiss67/NBO-Viewer"
+authors:
+  - family-names: Weiss
+    given-names: Robin
+    affiliation: "CARMeN Institute, UMR CNRS 6064, Université de Caen Normandie"
+keywords:
+  - nbo
+  - natural-bond-orbitals
+  - orca
+  - gaussian
+  - quantum-chemistry
+  - visualisation

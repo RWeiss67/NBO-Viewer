@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.syso
+# written by build.sh
+/cmd/nboviewer/ui/

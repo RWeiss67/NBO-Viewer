@@ -1,0 +1,19 @@
+{
+  "name": "nbo-viewer-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@preact/signals": "2.3.2",
+    "preact": "10.27.2"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "typescript": "5.9.3",
+    "vite": "7.1.12"
+  }
+}

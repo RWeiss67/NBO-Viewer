@@ -1,0 +1,36 @@
+import { signal } from '@preact/signals';
+import type { E2 } from './api';
+import { DONOR, donorKind, Paper } from './figure/figure';
+import { Labels, Parts as Regions } from './inspector';
+import { e2list, mapList, nbo, nm, picked, SpinSeg } from './left';
+import * as S from './state';
+import { calc, doc, fmt, label, molecule, pair, setMap, showPair } from './state';
+import { Card, Panel, Slider, Tiles, Toggle, type Tab } from './ui';
+
+export const arcSvg = signal<{ current: SVGSVGElement | null }>({ current: null });
+const orderAtoms = () => { const c = calc.value!, done = new Set<number>(), g: number[][] = []; c.atoms.forEach((_, i) => { if (!done.has(i)) { const m = molecule(i).sort((a, b) => a - b); m.forEach(x => done.add(x)); g.push(m); } }); return g; };
+export function MapView() {
+  const c = calc.value, m = doc.value.map; if (!c?.report?.e2?.length) return <div class="empty big"><p>The delocalisation map needs the second-order table of an NBO output. Open a calculation that has its .out file.</p></div>;
+  return m.view === 'molecule' ? <Paper map /> : m.view === 'arcs' ? <Arcs /> : <Matrix />;
+}
+function Arcs() {
+  const c = calc.value!, l = mapList.value.slice(0, doc.value.map.max), g = orderAtoms(), used = new Set(l.flatMap(e => [...nbo(e.d, e.spin)!.atoms, ...nbo(e.a, e.spin)!.atoms].map(a => a - 1))), at = g.map(x => x.filter(i => used.has(i))).filter(x => x.length), n = at.flat().length, W = 1000, pad = 60, gap = 34, st = (W - 2 * pad - gap * (at.length - 1)) / Math.max(1, n - 1 + (at.length - 1) * 0), x = new Map<number, number>(); let q = pad; at.forEach((f, k) => { f.forEach(i => { x.set(i, q); q += st; }); if (k < at.length - 1) q += gap - 0; }); const k = (W - 2 * pad) / Math.max(1, q - st - pad); x.forEach((v, i) => x.set(i, pad + (v - pad) * k)); const mx = Math.max(...l.map(e => e.e), 1), pos = (i: number, s?: string) => { const a = nbo(i, s)!.atoms.map(b => x.get(b - 1) ?? 0); return a.reduce((p, v) => p + v, 0) / a.length; };
+  const spans = l.map(e => Math.abs(pos(e.d, e.spin) - pos(e.a, e.spin))), top = Math.max(...spans, 60) * .5, H = Math.min(620, top + 150), base = H - 78, sc = Math.min(1, (base - 40) / top);
+  return <div class="paper"><svg class="chart" ref={r => { arcSvg.peek().current = r; }} viewBox={`0 0 ${W} ${H}`} xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="Arc diagram of donor to acceptor interactions">
+    {[...l].reverse().map((e, i) => { const a = pos(e.d, e.spin), b = pos(e.a, e.spin), w = 1.2 + 9 * Math.sqrt(e.e / mx), col = DONOR[donorKind(e)], on = !pair.value || picked(e), same = Math.abs(a - b) < 4, r = Math.max(14, Math.abs(a - b) / 2), h = same ? 44 + (i % 5) * 9 : r * 2 * sc, d = same ? `M${a - 7} ${base - 16}C${a - 34} ${base - h - 16} ${a + 34} ${base - h - 16} ${a + 7} ${base - 16}` : `M${a} ${base - 16}C${a} ${base - 16 - h * .67} ${b} ${base - 16 - h * .67} ${b} ${base - 18}`; return <g style={{ cursor: 'pointer' }} onClick={() => void showPair(e)}><title>{`${nm(nbo(e.d, e.spin)!)} → ${nm(nbo(e.a, e.spin)!)}: ${fmt(e.e, 2)} kcal/mol`}</title><path d={d} fill="none" stroke={col} stroke-width={w} stroke-opacity={on ? .78 : .16} stroke-linecap="butt" /><path d={`M${same ? a + 7 : b} ${base - 9}l-5 -9h10Z`} fill={col} fill-opacity={on ? 1 : .2} />{doc.value.map.labels && e.e > mx * .12 && <text x={(a + b) / 2} y={base - 16 - (same ? h * .75 : h * .5) - w / 2 - 4} text-anchor="middle" font-size="13" font-weight="600" fill={on ? '#17202b' : '#a9b1ba'} stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">{fmt(e.e, 1)}</text>}</g>; })}
+    {at.map(f => <line x1={x.get(f[0])! - 14} x2={x.get(f[f.length - 1])! + 14} y1={base} y2={base} stroke="#17202b" stroke-width="1.5" />)}
+    {at.flat().map(i => <g onClick={() => { S.sel.value = [i]; }} style={{ cursor: 'pointer' }}><circle cx={x.get(i)} cy={base} r="5" fill="#fff" stroke="#17202b" stroke-width="1.6" /><text x={x.get(i)} y={base + 24} text-anchor="middle" font-size={Math.min(15, st * k * .42 + 5)} font-weight="600" fill="#17202b">{label(i)}</text></g>)}
+    <g font-size="13" fill="#55606d">{Object.entries(DONOR).filter(([t]) => l.some(e => donorKind(e) === t)).map(([t, col], i) => <g transform={`translate(${pad + i * 130},${H - 14})`}><rect y={-9} width="18" height="6" rx="3" fill={col} /><text x="25">{{ LP: 'lone pair', σ: 'σ bond', π: 'π bond', LV: 'lone vacancy', CR: 'core' }[t]} donor</text></g>)}</g></svg></div>;
+}
+function Matrix() {
+  const c = calc.value!, l = e2list.value, sum = new Map<string, { e: number; n: number; best: E2 }>(), key = (n: { atoms: number[]; type: string; kind: number }) => n.type.replace('BD*', nm(n as any)[0] + '*').replace('BD', nm(n as any)[0]) + ' ' + n.atoms.map(a => label(a - 1)).join('–'); void c;
+  const D = new Map<string, number>(), A = new Map<string, number>(); for (const e of l) { const d = key(nbo(e.d, e.spin)!), a = key(nbo(e.a, e.spin)!), k = d + '|' + a, s = sum.get(k); if (s) { s.e += e.e; s.n++; if (e.e > s.best.e) s.best = e; } else sum.set(k, { e: e.e, n: 1, best: e }); D.set(d, (D.get(d) ?? 0) + e.e); A.set(a, (A.get(a) ?? 0) + e.e); }
+  const ds = [...D].sort((a, b) => b[1] - a[1]).slice(0, 18).map(x => x[0]), as = [...A].sort((a, b) => b[1] - a[1]).slice(0, 14).map(x => x[0]), mx = Math.max(...[...sum.values()].map(s => s.e), 1);
+  return <div class="paper scroll"><table class="mx"><caption>E(2) in kcal/mol, summed over the interactions between the same two groups{l.some(e => e.spin) && (S.spinShown.value ? `, ${S.spinShown.value} spin only` : ', α and β')}</caption><thead><tr><th scope="col">Donor \ acceptor</th>{as.map(a => <th scope="col"><span>{a}</span></th>)}<th scope="col"><span>Total given</span></th></tr></thead><tbody>{ds.map(d => <tr><th scope="row">{d}</th>{as.map(a => { const s = sum.get(d + '|' + a), t = s ? Math.sqrt(s.e / mx) : 0; return <td>{s && <button type="button" class={pair.value === s.best ? 'on' : ''} style={{ background: `rgba(36,84,214,${.06 + .84 * t})`, color: t > .55 ? '#fff' : '#17202b' }} onClick={() => void showPair(s.best)} title={`${d} → ${a}`}>{fmt(s.e, 1)}</button>}</td>; })}<td class="tot">{fmt(D.get(d)!, 1)}</td></tr>)}</tbody></table></div>;
+}
+function MapOpts() {
+  const m = doc.value.map, r = calc.value?.report; return <><Card title="Shown as" icon="map"><Tiles cols={3} value={m.view} options={[['molecule', 'On the molecule', 'onmol'], ['arcs', 'Arcs', 'arcs'], ['matrix', 'Matrix', 'matrix']]} onChange={v => setMap({ view: v })} /></Card>
+    <Card title="Interactions" icon="interaction">{m.view !== 'matrix' && <><Slider label="Arrows, at most" value={m.max} min={3} max={80} step={1} show={v => v.toFixed(0)} onInput={v => setMap({ max: v }, 'mx')} /><Toggle label="Write the energies" icon="label" on={m.labels} onChange={v => setMap({ labels: v })} /></>}{r?.open && <SpinSeg />}<p class="hint">Click an arrow to choose its two orbitals; they are then shown in Explore. The list on the left sets what is drawn: from which energy, between which atoms.</p></Card>{m.view === 'molecule' && <><Regions /><Labels /></>}</>;
+}
+const MAPTAB: Tab = { id: 'map', name: 'Map', icon: 'map', zone: 'sel', body: () => <MapOpts /> };
+export const MapInspector = () => <Panel work="map" label="Map settings" tabs={[MAPTAB]} />;
