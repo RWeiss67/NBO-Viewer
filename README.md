@@ -119,7 +119,7 @@ go test ./engine    # tests, on fabricated files
 
 If NBO Viewer is used in your work, please cite the program and its version:
 
-> R. Weiss, *NBO Viewer*, version 5.3.2, CARMeN Institute, UMR CNRS 6064, Université de Caen Normandie, **2027**, https://github.com/RWeiss67/NBO-Viewer.
+> R. Weiss, *NBO Viewer*, version 5.3.2, CARMeN Institute, UMR CNRS 6064, Université de Caen Normandie, **2027**, https://doi.org/10.5281/zenodo.25885643.
 
 ## Acknowledgements
 
